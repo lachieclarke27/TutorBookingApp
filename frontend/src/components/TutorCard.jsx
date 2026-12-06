@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import axiosInstance from '../axiosConfig';
 import { useAuth } from '../context/AuthContext';
+// 'Link' lets us make a clickable link that moves between pages without reloading the whole site.
+import { Link } from 'react-router-dom';
 
 const TutorCard = ({ tutor }) => {
 const { user } = useAuth();
@@ -104,6 +106,20 @@ return (
             <strong>Hourly Rate:</strong> $
             {tutor.hourlyRate.toFixed(2)} / hour
         </p>
+
+        {/* Only students see this button, because they're the ones messaging tutors. */}
+        {user?.role === 'student' && (
+            // 'Link' works like a normal <a> tag, but it stays inside our React app.
+            <Link
+                // Go to the Messages page and pass this tutor's user id in the address after '?with='.
+                to={`/messages?with=${tutor.tutor?._id}`}
+                // Tailwind styling: purple button that gets lighter when you hover over it.
+                className="inline-block mb-4 bg-purple-700 text-white px-4 py-2 rounded hover:bg-purple-500"
+            >
+                {/* The words shown on the button. */}
+                Message tutor
+            </Link>
+        )}
 
         {/* Tutor availability */}
         <div className="border-t pt-4">
