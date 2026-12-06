@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import axiosInstance from '../axiosConfig';
 import { useAuth } from '../context/AuthContext';
 
@@ -24,7 +24,7 @@ import { useAuth } from '../context/AuthContext';
     const [success, setSuccess] = useState('');
 
     // Retrieve tutor availability
-    const fetchAvailability = async () => {
+    const fetchAvailability = useCallback(async () => {
         try {
             const response = await axiosInstance.get(
                 '/api/tutor-availability',
@@ -45,10 +45,10 @@ import { useAuth } from '../context/AuthContext';
         } finally {
             setLoading(false);
         }
-    };
+    }, [user.token]);
 
     // Retrieve tutor bookings
-    const fetchBookings = async () => {
+    const fetchBookings = useCallback(async () => {
         try {
             const response = await axiosInstance.get(
                 '/api/bookings/tutor-bookings',
@@ -69,7 +69,7 @@ import { useAuth } from '../context/AuthContext';
         } finally {
             setBookingsLoading(false);
         }
-    };
+    }, [user.token]);
 
 // Approve a booking
 const handleApprove = async (bookingId) => {
