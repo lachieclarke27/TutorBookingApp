@@ -7,7 +7,8 @@ import axiosInstance from '../axiosConfig';
 // 'useAuth' tells us who's logged in (and gives us their login token).
 import { useAuth } from '../context/AuthContext';
 
-// This is the Messages page. For TBA-5 it only has a form for sending a message.
+// This is the Messages page. It's got a form for sending a message, and both students (TBA-5)
+// and tutors (TBA-13) use it. The person we're writing to comes from the web address.
 const Messages = () => {
     // Get the logged-in user. 'user.token' proves to the backend who we are.
     const { user } = useAuth();
@@ -40,12 +41,16 @@ const Messages = () => {
 
         // Do nothing if the message is empty or we're already sending one.
         if (!content || sending) {
+            // Stop here, because there's nothing to send.
             return;
         }
 
         // Show that we're busy and clear any old messages on screen.
+        // Switch on the busy flag so the Send button gets disabled.
         setSending(true);
+        // Wipe any old error text.
         setError('');
+        // Wipe any old success text.
         setNotice('');
 
         // 'try' = have a go at this, and if it fails jump down to 'catch'.
@@ -64,10 +69,10 @@ const Messages = () => {
             setNotice('Message sent.');
             // ...and empty the text box ready for the next message.
             setDraft('');
-        } catch (err) {
+        } catch (err) { // This part runs if the request failed.
             // It failed, so show the backend's error text if it sent one, or a general one if not.
             setError(err.response?.data?.message || 'Failed to send message.');
-        } finally {
+        } finally { // This part always runs, whether it worked or not.
             // Whether it worked or failed, we're not busy any more.
             setSending(false);
         }
@@ -88,8 +93,9 @@ const Messages = () => {
 
             {/* If we don't know who to message, show some help text instead of the form. */}
             {!recipientId ? (
+                // The help text, shown when nobody has been picked yet.
                 <p className="text-gray-600">
-                    Pick a tutor to message. Add ?with=TUTOR_ID to the web address to try it.
+                    Pick someone to message. Add ?with=USER_ID to the web address to try it.
                 </p>
             ) : (
                 // Otherwise show the send form. 'onSubmit' runs handleSend.
