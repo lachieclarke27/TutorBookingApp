@@ -9,6 +9,8 @@ import ProtectedRoute from './components/ProtectedRoute';
 import BrowseTutors from './pages/BrowseTutors';
 import TutorAvailability from './pages/TutorAvailability';
 import MyBookings from './pages/MyBookings';
+// Bring in the Messages page so we can use it as a route.
+import Messages from './pages/Messages';
 
 function App() {
   return (
@@ -35,7 +37,14 @@ function App() {
             <MyBookings />
         </ProtectedRoute>
     }
-/>
+/>      {/* Show the Messages page at /messages, but only for logged-in users. */}
+        <Route path="/messages" element={
+            // 'ProtectedRoute' sends anyone who isn't logged in to the login page.
+            <ProtectedRoute>
+                {/* The page that has the send form. */}
+                <Messages />
+            </ProtectedRoute>
+        } />
       </Routes>
     </Router>
   );
