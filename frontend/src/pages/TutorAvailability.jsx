@@ -152,7 +152,7 @@ const handleDecline = async (bookingId) => {
             setLoading(false);
             setBookingsLoading(false);
         }
-    }, [user]);
+    }, [user?.token, fetchAvailability, fetchBookings]);
 
     // Clear form
     const resetForm = () => {
