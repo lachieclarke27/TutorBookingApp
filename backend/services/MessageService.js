@@ -38,7 +38,8 @@ class MessageService extends MessagePublisher {
         this.users = userModel;
     }
 
-    // Sends a message.
+    // Sends a message. Students and tutors both use this same method, so a tutor
+    // can message a student (TBA-13) in exactly the same way a student messages a tutor.
     // sender      = the logged-in user (the controller gets this from the login token)
     // recipientId = the id of the person we're sending to
     // content     = the text of the message
@@ -64,6 +65,21 @@ class MessageService extends MessagePublisher {
         if (!recipient) {
             // Stop here and send back a 404 (not found) error.
             throw new MessageError('User not found', 404);
+        }
+
+        // RULE 4 (TBA-13): you can't send a message to yourself, so a tutor can't message themselves.
+        // The ids are objects, so I turn both into strings before comparing them.
+        if (String(sender._id) === String(recipient._id)) {
+            // Stop here and send back a 400 error.
+            throw new MessageError('You cannot send a message to yourself', 400);
+        }
+
+        // RULE 5 (TBA-13): the two people have to have different roles.
+        // So a tutor can message a student and a student can message a tutor,
+        // but a tutor can't message another tutor (the TBA-13 rule) and a student can't message another student.
+        if (sender.role === recipient.role) {
+            // Stop here and send back a 403 (forbidden) error, because it's not allowed.
+            throw new MessageError('You can only message a user with a different role', 403);
         }
 
         // All the rules passed, so save the message in the database.

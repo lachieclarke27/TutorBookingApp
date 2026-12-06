@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import axiosInstance from '../axiosConfig';
 import { useAuth } from '../context/AuthContext';
+// 'Link' lets us make a clickable link that moves between pages without reloading the whole site.
+import { Link } from 'react-router-dom';
 
     const TutorAvailability = () => {
     const { user } = useAuth();
@@ -338,6 +340,17 @@ const handleDecline = async (bookingId) => {
                                     </span>
                                 </p>
 
+                                {/* A button so the tutor can message the student who made this booking. */}
+                                <Link
+                                    // Go to the Messages page and pass this student's user id in the address after '?with='.
+                                    to={`/messages?with=${booking.student?._id}`}
+                                    // Tailwind styling: purple button that gets lighter when you hover over it.
+                                    className="inline-block mt-3 bg-purple-700 text-white px-4 py-2 rounded hover:bg-purple-500"
+                                >
+                                    {/* The words shown on the button. */}
+                                    Message student
+                                </Link>
+                                
                                 {booking.status === 'pending' && (
                                     <div className="flex gap-3 mt-3">
 
