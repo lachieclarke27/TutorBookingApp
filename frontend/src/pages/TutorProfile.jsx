@@ -47,7 +47,7 @@ const TutorProfile = () => {
         };
 
         fetchTutorProfile();
-    }, []);
+    }, [user.token]);
 
     // Handle form input changes
     const handleChange = (e) => {
