@@ -64,6 +64,6 @@ jobs:
         touch .env
         echo "${{ secrets.PROD }}" > .env
 
-    - run: pm2 start all
+    - run: /home/ubuntu/.nvm/versions/node/v22.23.5/bin/pm2 start all
 
-    - run: pm2 restart all
+    - run: /home/ubuntu/.nvm/versions/node/v22.23.5/bin/pm2 restart all
