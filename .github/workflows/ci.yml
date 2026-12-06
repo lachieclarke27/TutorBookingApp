@@ -5,7 +5,6 @@ on:
     branches:
       - main  # Trigger CI on pushes to the main branch
 
-
 jobs:
   test:
     name: Run Tests
@@ -27,16 +26,9 @@ jobs:
       uses: actions/setup-node@v3
       with:
         node-version: ${{ matrix.node-version }}
-
-    - name: Print Env Secret
-
-      env:
-        MONGO_URI: ${{ secrets.MONGO_URI }}
-        JWT_SECRET: ${{ secrets.JWT_SECRET }}
-        PORT: ${{ secrets.PORT }}
-      run: | 
       
-    - run: pm2 stop all
+    - name: Stop PM2
+      run: /home/ubuntu/.nvm/versions/node/v22.23.5/bin/pm2 stop all
 
     # Install dependencies for backend
     - name: Install Backend Dependencies
