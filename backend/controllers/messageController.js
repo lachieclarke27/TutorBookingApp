@@ -4,12 +4,13 @@ const { MessageService, MessageError } = require('../services/MessageService');
 const { MessageLogger, RecipientNotifier } = require('../observers/MessageObservers');
 
 // Make one service object that every request shares.
+// Sending (TBA-5, TBA-13) and viewing conversations (TBA-18) both use this same object.
 const messageService = new MessageService();
 
 // OBSERVER PATTERN: subscribe the observers to the service (the subject).
 // From now on, every message that sends successfully gets passed to both of their update() methods.
-messageService.subscribe(new MessageLogger());
-messageService.subscribe(new RecipientNotifier());
+messageService.subscribe(new MessageLogger()); // Observer 1: writes a line to the server log.
+messageService.subscribe(new RecipientNotifier()); // Observer 2: says who should be notified.
 
 // This function runs when someone calls POST /api/messages.
 // 'req' is the request coming in and 'res' is the reply we send back.
@@ -30,7 +31,7 @@ const sendMessage = async (req, res) => {
             // The message exactly as it got saved.
             sentMessage
         });
-    } catch (error) {
+    } catch (error) { // This part runs if something went wrong above.
         // If the service rejected the message on purpose (empty text, unknown user...)
         // it threw a MessageError, which already has the right status code on it.
         if (error instanceof MessageError) {
@@ -43,5 +44,25 @@ const sendMessage = async (req, res) => {
     }
 };
 
-// Export the function so the routes file can use it.
-module.exports = { sendMessage };
+// This function runs when someone calls GET /api/messages/conversations (TBA-18).
+// 'req' is the request coming in and 'res' is the reply we send back.
+const getConversations = async (req, res) => {
+    // 'try' = have a go at this code, and if anything goes wrong jump down to 'catch'.
+    try {
+        // Ask the service for the logged-in user's conversations.
+        // 'req.user' is the logged-in user, put there by the 'protect' middleware,
+        // so people can only ever see their own conversations.
+        const conversations = await messageService.getConversations(req.user);
+
+        // Reply with 200 (OK) and the list.
+        // If the user has no messages yet this is just an empty list, which isn't an error.
+        res.status(200).json({ conversations });
+    } catch (error) { // This part runs if something went wrong above.
+        // Reading can't break any of our own rules, so anything that goes wrong here is unexpected.
+        // Reply with 500 (server error).
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// Export both functions so the routes file can use them.
+module.exports = { sendMessage, getConversations };

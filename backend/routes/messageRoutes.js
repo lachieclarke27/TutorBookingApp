@@ -1,8 +1,8 @@
 // Express is the web framework that handles our URLs.
 const express = require('express');
 
-// Grab the controller function that sends a message.
-const { sendMessage } = require('../controllers/messageController');
+// Grab the controller functions: one sends a message, one gets the conversation list.
+const { sendMessage, getConversations } = require('../controllers/messageController');
 
 // 'protect' is the login check that was already in the project. It blocks anyone without a valid token.
 const { protect } = require('../middleware/authMiddleware');
@@ -14,6 +14,11 @@ const router = express.Router();
 // 1) 'protect' runs first and checks the user is logged in.
 // 2) If they are, 'sendMessage' runs and saves the message.
 router.post('/', protect, sendMessage);
+
+// GET /api/messages/conversations (TBA-18)
+// 1) 'protect' checks the user is logged in, same as above.
+// 2) If they are, 'getConversations' sends back their list of conversations.
+router.get('/conversations', protect, getConversations);
 
 // Export the router so server.js can plug it in.
 module.exports = router;

@@ -101,6 +101,79 @@ class MessageService extends MessagePublisher {
         // Hand the saved message back to whoever called this method.
         return savedMessage;
     }
+
+    // Gets the list of conversations for one user (TBA-18: View my conversations as a student).
+    // A "conversation" is everything between me and one other person boiled down to a single row:
+    // who the other person is, plus the last message and when it was sent.
+    // user = the logged-in user (the controller gets this from the login token)
+    async getConversations(user) {
+        // Find every message this user sent OR received.
+        // The OBSERVER PATTERN isn't involved when reading, because nothing changes and there's nothing to announce.
+        // It's still the same service (the subject) that sendMessage uses, so the observers keep working like before.
+        const messages = await this.messages
+            // '$or' means "match if either of these is true": I'm the sender, or I'm the recipient.
+            .find({ $or: [{ sender: user._id }, { recipient: user._id }] })
+            // 'populate' swaps the sender's id for their details, so we can show a name.
+            // I only ask for 'name' and 'role', so emails and passwords never get sent to the browser.
+            .populate('sender', 'name role')
+            // Do the same for the recipient.
+            .populate('recipient', 'name role');
+
+        // Sort the messages so the newest one is first.
+        // I copy the list with [...messages] first so I don't change the original list.
+        const newestFirst = [...messages].sort(
+            // 'b - a' puts the bigger (newer) time first. new Date() turns the saved time into something we can subtract.
+            (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+        );
+
+        // A Map is like a row of labelled boxes. Each person gets one box, labelled with their id,
+        // so a person can only ever show up once in the list.
+        const conversations = new Map();
+
+        // Go through the messages one at a time, newest first.
+        for (const message of newestFirst) {
+            // Work out if I sent this message. The '?.' stops a crash if the sender's account was deleted.
+            const sentByMe = String(message.sender?._id) === String(user._id);
+
+            // The "other person" is whoever wasn't me: the recipient if I sent it, otherwise the sender.
+            const otherPerson = sentByMe ? message.recipient : message.sender;
+
+            // If that account has been deleted there's nobody to show, so skip this message.
+            if (!otherPerson) {
+                // 'continue' jumps straight to the next message.
+                continue;
+            }
+
+            // Turn the other person's id into text so it works as a label for the Map.
+            const otherId = String(otherPerson._id);
+
+            // We're going newest first, so the first message we see for each person is their LAST message.
+            // If we already have a box for this person, this one is older, so skip it.
+            if (conversations.has(otherId)) {
+                // Jump to the next message.
+                continue;
+            }
+
+            // First time seeing this person, so make their row for the list.
+            conversations.set(otherId, {
+                // Who the conversation is with. Only the id, name and role, nothing private.
+                user: { _id: otherPerson._id, name: otherPerson.name, role: otherPerson.role },
+                // The last message in the conversation.
+                lastMessage: {
+                    // The text of the message.
+                    content: message.content,
+                    // When it was sent (Mongoose adds this because the model has 'timestamps: true').
+                    createdAt: message.createdAt,
+                    // True if I sent it, so the page can show "You:" in front of it.
+                    sentByMe
+                }
+            });
+        }
+
+        // The Map keeps things in the order we added them, so the newest conversation is first.
+        // Array.from turns the Map's values into a normal list we can send back.
+        return Array.from(conversations.values());
+    }
 }
 
 // Export both classes so the controller and the tests can use them.
