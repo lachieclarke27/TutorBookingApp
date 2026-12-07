@@ -1,14 +1,19 @@
-// 'useState' lets this page remember things (like what the user has typed).
-import { useState } from 'react';
-// 'useSearchParams' lets us read the bit of the web address after the '?'.
-import { useSearchParams } from 'react-router-dom';
+// 'useState' lets this page remember things (like what the user has typed),
+// and 'useEffect' lets it run code when something changes.
+import { useEffect, useState } from 'react';
+// 'useSearchParams' lets us read the bit of the web address after the '?', and 'Link' makes a clickable link.
+import { Link, useSearchParams } from 'react-router-dom';
 // 'axiosInstance' is the project's ready-made tool for calling our backend.
 import axiosInstance from '../axiosConfig';
 // 'useAuth' tells us who's logged in (and gives us their login token).
 import { useAuth } from '../context/AuthContext';
+// The list of conversations (TBA-18).
+import ConversationList from '../components/ConversationList';
 
-// This is the Messages page. It's got a form for sending a message, and both students (TBA-5)
-// and tutors (TBA-13) use it. The person we're writing to comes from the web address.
+// This is the Messages page. It shows the list of conversations (TBA-18), and it's also got a form
+// for sending a message, which both students (TBA-5) and tutors (TBA-13) use.
+// The person we're writing to comes from the web address. When there is one, the page only shows
+// the conversation with that person, and a link takes you back to the full list.
 const Messages = () => {
     // Get the logged-in user. 'user.token' proves to the backend who we are.
     const { user } = useAuth();
@@ -30,6 +35,21 @@ const Messages = () => {
 
     // 'notice' holds a success message to show in green (empty means nothing to show).
     const [notice, setNotice] = useState('');
+
+    // 'refreshKey' is a number that goes up by one each time a message is sent.
+    // The conversation list watches it, so it loads again and shows the new message.
+    const [refreshKey, setRefreshKey] = useState(0);
+
+    // This runs whenever we switch to a different person (or back to the full list).
+    // It clears the box and the messages, so a half-written message to one person can't end up sent to someone else.
+    useEffect(() => {
+        // Empty the text box.
+        setDraft('');
+        // Wipe any old error text.
+        setError('');
+        // Wipe any old success text.
+        setNotice('');
+    }, [recipientId]); // Only run again when the person we're writing to changes.
 
     // This function runs when the user hits the Send button.
     const handleSend = async (event) => {
@@ -67,8 +87,10 @@ const Messages = () => {
 
             // It worked, so tell the user...
             setNotice('Message sent.');
-            // ...and empty the text box ready for the next message.
+            // ...empty the text box ready for the next message...
             setDraft('');
+            // ...and bump the number up by one so the conversation list loads again.
+            setRefreshKey((current) => current + 1);
         } catch (err) { // This part runs if the request failed.
             // It failed, so show the backend's error text if it sent one, or a general one if not.
             setError(err.response?.data?.message || 'Failed to send message.');
@@ -91,15 +113,19 @@ const Messages = () => {
             {/* Only show the green success text if there's a notice. */}
             {notice && <p className="text-green-700 mb-4">{notice}</p>}
 
-            {/* If we don't know who to message, show some help text instead of the form. */}
-            {!recipientId ? (
-                // The help text, shown when nobody has been picked yet.
-                <p className="text-gray-600">
-                    Pick someone to message. Add ?with=USER_ID to the web address to try it.
-                </p>
-            ) : (
-                // Otherwise show the send form. 'onSubmit' runs handleSend.
-                <form onSubmit={handleSend} className="border rounded-lg p-4 shadow">
+            {/* If we're looking at one person's conversation, show a link back to the full list. */}
+            {recipientId && (
+                // A link to /messages with no '?with=', which shows every conversation again.
+                <Link to="/messages" className="inline-block mb-4 text-teal-700 hover:underline">
+                    {/* The link text. */}
+                    ← Back to all conversations
+                </Link>
+            )}
+
+            {/* Only show the send form if we know who to message (the address has '?with='). */}
+            {recipientId && (
+                // The send form. 'onSubmit' runs handleSend.
+                <form onSubmit={handleSend} className="border rounded-lg p-4 shadow mb-8">
                     {/* The box where the user types the message. */}
                     <textarea
                         // The box always shows whatever is stored in 'draft'.
@@ -128,6 +154,13 @@ const Messages = () => {
                     </button>
                 </form>
             )}
+
+            {/* A heading for the list. It says 'This conversation' when we're looking at one person, otherwise 'Your conversations'. */}
+            <h2 className="text-xl font-bold mb-3">{recipientId ? 'This conversation' : 'Your conversations'}</h2>
+
+            {/* The list of conversations (TBA-18). It reloads whenever refreshKey changes. */}
+            {/* 'onlyWith' makes it show just the conversation with the person in the address (or all of them if there isn't one). */}
+            <ConversationList refreshKey={refreshKey} onlyWith={recipientId} />
         </div>
     );
 };

@@ -23,6 +23,12 @@ const Navbar = () => {
                 My Bookings
             </Link>
             )}
+
+            {/* The Messages page (TBA-18). */}
+            {user.role === 'student' && (
+              <Link to="/messages" className="mr-4">Messages</Link>
+            )}
+
             {/* Links specific for Tutors */}
             {user.role === 'tutor' && (
               <>
