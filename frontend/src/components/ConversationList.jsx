@@ -7,7 +7,8 @@ import axiosInstance from '../axiosConfig';
 // 'useAuth' tells us who's logged in (and gives us their login token).
 import { useAuth } from '../context/AuthContext';
 
-// This shows the list of conversations (TBA-18). Each row is one person, plus the last message and when it was sent.
+// This shows the list of conversations. Students use it (TBA-18) and tutors use it too (TBA-25).
+// Each row is one person, plus the last message and when it was sent.
 // 'refreshKey' is a number the Messages page bumps up after a message is sent, which makes the list load again.
 // 'onlyWith' is the id of one person. If it's given, the list only shows the conversation with that person.
 const ConversationList = ({ refreshKey = 0, onlyWith = null }) => {
@@ -88,8 +89,14 @@ const ConversationList = ({ refreshKey = 0, onlyWith = null }) => {
             <div className="border border-dashed rounded-lg p-6 text-center text-gray-600">
                 {/* The main message. */}
                 <p className="mb-2">You don't have any messages yet.</p>
-                {/* A second line saying what will happen. */}
-                <p>Once you start chatting, your conversations will show up here.</p>
+                {/* A second line saying what will happen. Tutors get different words (TBA-25) because they can't browse tutors. */}
+                <p>
+                    {user.role === 'tutor' // Is the logged-in user a tutor?
+                        // The tutor's version of the message.
+                        ? 'When a student messages you, or you message one of your students, the conversation will show up here.'
+                        // The student's version of the message.
+                        : 'Once you start chatting, your conversations will show up here.'}
+                </p>
                 {/* Only students get the link, because it takes them to the list of tutors. */}
                 {user.role === 'student' && (
                     // A link to the Browse Tutors page so they know where to start.
@@ -101,6 +108,19 @@ const ConversationList = ({ refreshKey = 0, onlyWith = null }) => {
                     >
                         {/* The button text. */}
                         Browse Tutors
+                    </Link>
+                )}
+                {/* Only tutors get this link, because the "Message student" button lives on their bookings page. */}
+                {user.role === 'tutor' && (
+                    // A link to the Bookings & Availability page so they know where to start.
+                    <Link
+                        // The tutor's bookings page.
+                        to="/tutor-availability"
+                        // Tailwind styling: a purple button, same as the student one.
+                        className="inline-block mt-4 bg-purple-700 text-white px-4 py-2 rounded hover:bg-purple-500"
+                    >
+                        {/* The button text. */}
+                        Go to Bookings & Availability
                     </Link>
                 )}
             </div>

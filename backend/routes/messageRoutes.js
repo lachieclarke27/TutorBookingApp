@@ -15,7 +15,7 @@ const router = express.Router();
 // 2) If they are, 'sendMessage' runs and saves the message.
 router.post('/', protect, sendMessage);
 
-// GET /api/messages/conversations (TBA-18)
+// GET /api/messages/conversations (TBA-18 for students, TBA-25 for tutors)
 // 1) 'protect' checks the user is logged in, same as above.
 // 2) If they are, 'getConversations' sends back their list of conversations.
 router.get('/conversations', protect, getConversations);

@@ -4,7 +4,7 @@ const { MessageService, MessageError } = require('../services/MessageService');
 const { MessageLogger, RecipientNotifier } = require('../observers/MessageObservers');
 
 // Make one service object that every request shares.
-// Sending (TBA-5, TBA-13) and viewing conversations (TBA-18) both use this same object.
+// Sending (TBA-5, TBA-13) and viewing conversations (TBA-18, TBA-25) all use this same object.
 const messageService = new MessageService();
 
 // OBSERVER PATTERN: subscribe the observers to the service (the subject).
@@ -44,7 +44,7 @@ const sendMessage = async (req, res) => {
     }
 };
 
-// This function runs when someone calls GET /api/messages/conversations (TBA-18).
+// This function runs when someone calls GET /api/messages/conversations (TBA-18 for students, TBA-25 for tutors).
 // 'req' is the request coming in and 'res' is the reply we send back.
 const getConversations = async (req, res) => {
     // 'try' = have a go at this code, and if anything goes wrong jump down to 'catch'.

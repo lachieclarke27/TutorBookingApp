@@ -24,10 +24,8 @@ const Navbar = () => {
             </Link>
             )}
 
-            {/* The Messages page (TBA-18). */}
-            {user.role === 'student' && (
-              <Link to="/messages" className="mr-4">Messages</Link>
-            )}
+            {/* The Messages page (TBA-18 and TBA-25). Students and tutors both see this link. */}
+            <Link to="/messages" className="mr-4">Messages</Link>
 
             {/* Links specific for Tutors */}
             {user.role === 'tutor' && (
