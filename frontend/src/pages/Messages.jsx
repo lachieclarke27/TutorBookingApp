@@ -7,11 +7,12 @@ import { Link, useSearchParams } from 'react-router-dom';
 import axiosInstance from '../axiosConfig';
 // 'useAuth' tells us who's logged in (and gives us their login token).
 import { useAuth } from '../context/AuthContext';
-// The list of conversations (TBA-18).
+// The list of conversations (TBA-18 for students, TBA-25 for tutors).
 import ConversationList from '../components/ConversationList';
 
-// This is the Messages page. It shows the list of conversations (TBA-18), and it's also got a form
-// for sending a message, which both students (TBA-5) and tutors (TBA-13) use.
+// This is the Messages page, and students and tutors both use it. It shows the list of conversations
+// (TBA-18 for students, TBA-25 for tutors), and it's also got a form for sending a message
+// (TBA-5 for students, TBA-13 for tutors).
 // The person we're writing to comes from the web address. When there is one, the page only shows
 // the conversation with that person, and a link takes you back to the full list.
 const Messages = () => {

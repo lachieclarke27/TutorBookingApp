@@ -102,7 +102,8 @@ class MessageService extends MessagePublisher {
         return savedMessage;
     }
 
-    // Gets the list of conversations for one user (TBA-18: View my conversations as a student).
+    // Gets the list of conversations for one user. Students use this (TBA-18: View my conversations as a student)
+    // and tutors use it too (TBA-25: View my conversations as a tutor), because the code never cares which role you are.
     // A "conversation" is everything between me and one other person boiled down to a single row:
     // who the other person is, plus the last message and when it was sent.
     // user = the logged-in user (the controller gets this from the login token)
@@ -112,6 +113,7 @@ class MessageService extends MessagePublisher {
         // It's still the same service (the subject) that sendMessage uses, so the observers keep working like before.
         const messages = await this.messages
             // '$or' means "match if either of these is true": I'm the sender, or I'm the recipient.
+            // That's what makes sure people only ever see conversations they're part of (TBA-25).
             .find({ $or: [{ sender: user._id }, { recipient: user._id }] })
             // 'populate' swaps the sender's id for their details, so we can show a name.
             // I only ask for 'name' and 'role', so emails and passwords never get sent to the browser.
