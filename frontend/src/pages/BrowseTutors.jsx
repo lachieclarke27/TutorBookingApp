@@ -10,15 +10,17 @@ const BrowseTutors = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
+    const [selectedSubject, setSelectedSubject] = useState('');
+    const [subjects, setSubjects] = useState([]);
 
     // Search tutors using the backend API
-    const handleSearch = async () => {
+    const handleSearch = async (subjectFilter = selectedSubject) => {
         try {
             setLoading(true);
             setError('');
 
             const response = await axiosInstance.get(
-                `/api/tutor-profile/all?search=${encodeURIComponent(searchTerm)}`,
+                `/api/tutor-profile/all?search=${encodeURIComponent(searchTerm)}&subject=${encodeURIComponent(subjectFilter)}`,
                 {
                     headers: {
                         Authorization: `Bearer ${user.token}`
@@ -52,6 +54,16 @@ const BrowseTutors = () => {
                 );
 
                 setTutors(response.data.tutorProfiles);
+                const subjectsResponse = await axiosInstance.get(
+                    '/api/tutor-profile/subjects',
+                    {
+                        headers: {
+                            Authorization: `Bearer ${user.token}`
+                        }
+                    }
+                );
+
+setSubjects(subjectsResponse.data.subjects);
 
             } catch (error) {
                 setError(
@@ -104,6 +116,33 @@ const BrowseTutors = () => {
                     Search
                 </button>
             </form>
+            <div className="mb-6">
+                <label
+                    htmlFor="subjectFilter"
+                    className="block text-sm font-medium text-gray-700 mb-2"
+                >
+                    Filter by Subject
+                </label>
+
+                <select
+                    id="subjectFilter"
+                    value={selectedSubject}
+                    onChange={(e) => {
+                        const subject = e.target.value;
+                        setSelectedSubject(subject);
+                        handleSearch(subject);
+                    }}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                    <option value="">All Subjects</option>
+
+                    {subjects.map((subject) => (
+                        <option key={subject} value={subject}>
+                            {subject}
+                        </option>
+                    ))}
+                </select>
+            </div>
 
             {tutors.length === 0 ? (
                 <p className="text-gray-500 text-center mt-8">
