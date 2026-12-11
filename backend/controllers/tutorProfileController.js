@@ -155,16 +155,66 @@ const updateTutorProfile = async (req, res) => {
     }
 };
 
-// Function to get all tutor profiles
+// Function to get all tutor profiles and the ability to search
 const getAllTutorProfiles = async (req, res) => {
     try {
-        //Retrieve all profiles and populate with the tutor details
+        const { search } = req.query;
+
+        // Search query
+        let query = {};
+
+        if (search && search.trim() !== '') {
+            const searchRegex = new RegExp(search.trim(), 'i');
+
+            // Search tutor descriptions and subjects
+            const matchingProfiles = await TutorProfile.find({
+                $or: [
+                    { description: searchRegex },
+                    { subjects: searchRegex }
+                ]
+            }).populate('tutor', 'name');
+
+            // Filter profiles by tutor name
+            const matchingNames = await User.find({
+                name: searchRegex,
+                role: 'tutor'
+            }).select('_id');
+
+            const matchingTutorIds = matchingNames.map(user => user._id);
+
+            const nameMatchingProfiles = await TutorProfile.find({
+                tutor: { $in: matchingTutorIds }
+            }).populate('tutor', 'name');
+
+            // Combine the results without duplicates
+            const profileMap = new Map();
+
+            matchingProfiles.forEach(profile => {
+                profileMap.set(profile._id.toString(), profile);
+            });
+
+            nameMatchingProfiles.forEach(profile => {
+                profileMap.set(profile._id.toString(), profile);
+            });
+
+            const tutorProfiles = Array.from(profileMap.values());
+
+            return res.status(200).json({
+                count: tutorProfiles.length,
+                tutorProfiles
+            });
+        }
+
+        // Return all tutor profiles if no search
         const tutorProfiles = await TutorProfile.find().populate('tutor', 'name');
-        res.status(200).json({count: tutorProfiles.length, tutorProfiles
+
+        res.status(200).json({
+            count: tutorProfiles.length,
+            tutorProfiles
         });
-    } 
-    catch (error) {
-        res.status(500).json({ message: error.message })
+
+    } catch (error) {
+        res.status(500).json({ message: error.message });
     }
 };
 
