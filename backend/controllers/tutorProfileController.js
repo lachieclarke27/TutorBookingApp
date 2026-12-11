@@ -167,7 +167,19 @@ const getAllTutorProfiles = async (req, res) => {
         query.subjects = {
             $in: [new RegExp(`^${subject.trim()}$`, 'i')]
         };
-}
+        }
+        // Filter by hourly rate
+        if (minRate !== undefined || maxRate !== undefined) {
+            query.hourlyRate = {};
+
+            if (minRate !== undefined && minRate !== '') {
+                query.hourlyRate.$gte = Number(minRate);
+            }
+
+            if (maxRate !== undefined && maxRate !== '') {
+                query.hourlyRate.$lte = Number(maxRate);
+            }
+        }
 
         if (search && search.trim() !== '') {
             const searchRegex = new RegExp(search.trim(), 'i');
