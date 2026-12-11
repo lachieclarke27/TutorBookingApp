@@ -9,9 +9,8 @@ import { useAuth } from '../context/AuthContext';
 
 // This shows the list of conversations. Students use it (TBA-18) and tutors use it too (TBA-25).
 // Each row is one person, plus the last message and when it was sent.
-// 'refreshKey' is a number the Messages page bumps up after a message is sent, which makes the list load again.
-// 'onlyWith' is the id of one person. If it's given, the list only shows the conversation with that person.
-const ConversationList = ({ refreshKey = 0, onlyWith = null }) => {
+// Clicking a row opens the full conversation with that person (TBA-41).
+const ConversationList = () => {
     // Get the logged-in user. 'user.token' proves to the backend who we are.
     const { user } = useAuth();
 
@@ -21,7 +20,7 @@ const ConversationList = ({ refreshKey = 0, onlyWith = null }) => {
     // 'error' holds an error message to show in red (empty means no error).
     const [error, setError] = useState('');
 
-    // This runs when the list first shows up, and again whenever 'refreshKey' changes.
+    // This runs when the list first shows up.
     useEffect(() => {
         // A function that asks the backend for the list.
         const loadConversations = async () => {
@@ -47,7 +46,7 @@ const ConversationList = ({ refreshKey = 0, onlyWith = null }) => {
 
         // Actually run the function we just made.
         loadConversations();
-    }, [user.token, refreshKey]); // Run again if the token or refreshKey changes.
+    }, [user.token]); // Run again if the token changes.
 
     // If something went wrong, show the error in red and stop here.
     if (error) {
@@ -61,28 +60,8 @@ const ConversationList = ({ refreshKey = 0, onlyWith = null }) => {
         return <p className="text-gray-600">Loading your conversations...</p>;
     }
 
-    // If 'onlyWith' was given, keep just that person's conversation. Otherwise keep all of them.
-    // 'filter' makes a new list with only the rows that pass the test.
-    const shown = onlyWith
-        // Keep a row only if the other person's id matches the one we're looking for.
-        ? conversations.filter((conversation) => conversation.user._id === onlyWith)
-        // No 'onlyWith', so show every conversation.
-        : conversations;
-
-    // We're looking at one person but there are no messages with them yet, so say that and stop here.
-    if (onlyWith && shown.length === 0) {
-        // A dotted box with a short hint.
-        return (
-            // The same dotted box style as the empty message below.
-            <div className="border border-dashed rounded-lg p-6 text-center text-gray-600">
-                {/* Tell them to use the box above to write the first message. */}
-                <p>You haven't sent any messages to this person yet. Write your first one above.</p>
-            </div>
-        );
-    }
-
-    // If the whole list came back empty, show a friendly message instead of a blank page and stop here.
-    if (shown.length === 0) {
+    // If the list came back empty, show a friendly message instead of a blank page and stop here.
+    if (conversations.length === 0) {
         // The friendly empty message.
         return (
             // A dotted box so it's obvious this is the "nothing here yet" spot.
@@ -127,17 +106,17 @@ const ConversationList = ({ refreshKey = 0, onlyWith = null }) => {
         );
     }
 
-    // Otherwise there are conversations to show, so show them as a list.
+    // Otherwise there are conversations, so show them as a list.
     return (
         // A list with a little space between each row.
         <ul className="space-y-3">
-            {/* Go through the conversations we're showing one at a time and make a row for each. */}
-            {shown.map((conversation) => (
+            {/* Go through the conversations one at a time and make a row for each. */}
+            {conversations.map((conversation) => (
                 // Every row in a list needs a unique 'key'. The other person's id is perfect.
                 <li key={conversation.user._id}>
-                    {/* The whole row is a link, so clicking it opens the message form for that person. */}
+                    {/* The whole row is a link, so clicking it opens the full conversation with that person. */}
                     <Link
-                        // '?with=' is how the Messages page knows who we're writing to.
+                        // '?with=' is how the Messages page knows which conversation to open.
                         to={`/messages?with=${conversation.user._id}`}
                         // Tailwind styling: a bordered box that turns light grey when hovered.
                         className="block border rounded-lg p-4 shadow hover:bg-gray-50"
