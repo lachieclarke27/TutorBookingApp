@@ -9,12 +9,14 @@ import axiosInstance from '../axiosConfig';
 import { useAuth } from '../context/AuthContext';
 // The list of conversations (TBA-18 for students, TBA-25 for tutors).
 import ConversationList from '../components/ConversationList';
+// The full history of one conversation (TBA-41).
+import ConversationThread from '../components/ConversationThread';
 
-// This is the Messages page, and students and tutors both use it. It shows the list of conversations
-// (TBA-18 for students, TBA-25 for tutors), and it's also got a form for sending a message
-// (TBA-5 for students, TBA-13 for tutors).
-// The person we're writing to comes from the web address. When there is one, the page only shows
-// the conversation with that person, and a link takes you back to the full list.
+// This is the Messages page, and students and tutors both use it.
+// With no person picked it shows the list of conversations (TBA-18 for students, TBA-25 for tutors).
+// When a person is picked (the web address has '?with=') it shows the full conversation with them (TBA-41),
+// with the form for sending a message underneath (TBA-5 for students, TBA-13 for tutors),
+// and a link takes you back to the full list.
 const Messages = () => {
     // Get the logged-in user. 'user.token' proves to the backend who we are.
     const { user } = useAuth();
@@ -38,7 +40,7 @@ const Messages = () => {
     const [notice, setNotice] = useState('');
 
     // 'refreshKey' is a number that goes up by one each time a message is sent.
-    // The conversation list watches it, so it loads again and shows the new message.
+    // The conversation watches it, so it loads again and shows the new message along with all the old ones.
     const [refreshKey, setRefreshKey] = useState(0);
 
     // This runs whenever we switch to a different person (or back to the full list).
@@ -90,7 +92,7 @@ const Messages = () => {
             setNotice('Message sent.');
             // ...empty the text box ready for the next message...
             setDraft('');
-            // ...and bump the number up by one so the conversation list loads again.
+            // ...and bump the number up by one so the full conversation loads again.
             setRefreshKey((current) => current + 1);
         } catch (err) { // This part runs if the request failed.
             // It failed, so show the backend's error text if it sent one, or a general one if not.
@@ -108,60 +110,65 @@ const Messages = () => {
             {/* The page heading. */}
             <h1 className="text-3xl font-bold mb-6">Messages</h1>
 
-            {/* Only show the red error text if there's an error. */}
-            {error && <p className="text-red-600 mb-4">{error}</p>}
+            {/* If a person is picked, show their conversation. Otherwise show the list of all conversations. */}
+            {recipientId ? (
+                // One person picked: a link back, then the full conversation, then the send form.
+                <div>
+                    {/* A link to /messages with no '?with=', which shows every conversation again. */}
+                    <Link to="/messages" className="inline-block mb-4 text-teal-700 hover:underline">
+                        {/* The link text. */}
+                        ← Back to all conversations
+                    </Link>
 
-            {/* Only show the green success text if there's a notice. */}
-            {notice && <p className="text-green-700 mb-4">{notice}</p>}
+                    {/* The whole conversation with this person (TBA-41). It reloads whenever refreshKey changes. */}
+                    <ConversationThread userId={recipientId} refreshKey={refreshKey} />
 
-            {/* If we're looking at one person's conversation, show a link back to the full list. */}
-            {recipientId && (
-                // A link to /messages with no '?with=', which shows every conversation again.
-                <Link to="/messages" className="inline-block mb-4 text-teal-700 hover:underline">
-                    {/* The link text. */}
-                    ← Back to all conversations
-                </Link>
+                    {/* Only show the red error text if there's an error. */}
+                    {error && <p className="text-red-600 mb-4">{error}</p>}
+
+                    {/* Only show the green success text if there's a notice. */}
+                    {notice && <p className="text-green-700 mb-4">{notice}</p>}
+
+                    {/* The send form. 'onSubmit' runs handleSend. */}
+                    <form onSubmit={handleSend} className="border rounded-lg p-4 shadow mb-8">
+                        {/* The box where the user types the message. */}
+                        <textarea
+                            // The box always shows whatever is stored in 'draft'.
+                            value={draft}
+                            // Each time the user types, save the new text into 'draft'.
+                            onChange={(event) => setDraft(event.target.value)}
+                            // The box is three lines tall.
+                            rows={3}
+                            // Grey hint text shown while the box is empty.
+                            placeholder="Write a message..."
+                            // Tailwind styling: full width with a border.
+                            className="w-full border rounded p-2"
+                        />
+
+                        {/* The Send button. */}
+                        <button
+                            // 'submit' means pressing it submits the form.
+                            type="submit"
+                            // Disable the button while sending or while the box is empty.
+                            disabled={sending || !draft.trim()}
+                            // Tailwind styling: teal button that fades out when disabled.
+                            className="mt-2 bg-teal-600 text-white px-4 py-2 rounded hover:bg-teal-700 disabled:opacity-50"
+                        >
+                            {/* Show 'Sending...' while busy, otherwise 'Send'. */}
+                            {sending ? 'Sending...' : 'Send'}
+                        </button>
+                    </form>
+                </div>
+            ) : (
+                // Nobody picked: the heading and the list of all conversations.
+                <div>
+                    {/* A heading for the list. */}
+                    <h2 className="text-xl font-bold mb-3">Your conversations</h2>
+
+                    {/* The list of conversations. Clicking a row opens the full conversation. */}
+                    <ConversationList />
+                </div>
             )}
-
-            {/* Only show the send form if we know who to message (the address has '?with='). */}
-            {recipientId && (
-                // The send form. 'onSubmit' runs handleSend.
-                <form onSubmit={handleSend} className="border rounded-lg p-4 shadow mb-8">
-                    {/* The box where the user types the message. */}
-                    <textarea
-                        // The box always shows whatever is stored in 'draft'.
-                        value={draft}
-                        // Each time the user types, save the new text into 'draft'.
-                        onChange={(event) => setDraft(event.target.value)}
-                        // The box is three lines tall.
-                        rows={3}
-                        // Grey hint text shown while the box is empty.
-                        placeholder="Write a message..."
-                        // Tailwind styling: full width with a border.
-                        className="w-full border rounded p-2"
-                    />
-
-                    {/* The Send button. */}
-                    <button
-                        // 'submit' means pressing it submits the form.
-                        type="submit"
-                        // Disable the button while sending or while the box is empty.
-                        disabled={sending || !draft.trim()}
-                        // Tailwind styling: teal button that fades out when disabled.
-                        className="mt-2 bg-teal-600 text-white px-4 py-2 rounded hover:bg-teal-700 disabled:opacity-50"
-                    >
-                        {/* Show 'Sending...' while busy, otherwise 'Send'. */}
-                        {sending ? 'Sending...' : 'Send'}
-                    </button>
-                </form>
-            )}
-
-            {/* A heading for the list. It says 'This conversation' when we're looking at one person, otherwise 'Your conversations'. */}
-            <h2 className="text-xl font-bold mb-3">{recipientId ? 'This conversation' : 'Your conversations'}</h2>
-
-            {/* The list of conversations (TBA-18). It reloads whenever refreshKey changes. */}
-            {/* 'onlyWith' makes it show just the conversation with the person in the address (or all of them if there isn't one). */}
-            <ConversationList refreshKey={refreshKey} onlyWith={recipientId} />
         </div>
     );
 };

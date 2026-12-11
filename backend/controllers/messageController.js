@@ -64,5 +64,29 @@ const getConversations = async (req, res) => {
     }
 };
 
-// Export both functions so the routes file can use them.
-module.exports = { sendMessage, getConversations };
+// This function runs when someone calls GET /api/messages/:userId (TBA-41).
+// 'req' is the request coming in and 'res' is the reply we send back.
+const getConversationHistory = async (req, res) => {
+    // 'try' = have a go at this code, and if anything goes wrong jump down to 'catch'.
+    try {
+        // The ':userId' part of the address is the other person's id. Express puts it in 'req.params'.
+        // 'req.user' is the logged-in user, so people can only ever see conversations they're part of.
+        const history = await messageService.getConversationHistory(req.user, req.params.userId);
+
+        // Reply with 200 (OK), the other person and the whole list of messages.
+        res.status(200).json(history);
+    } catch (error) { // This part runs if something went wrong above.
+        // If the service rejected the request on purpose (bad id, unknown user)
+        // it threw a MessageError, which already has the right status code on it.
+        if (error instanceof MessageError) {
+            // Reply with that status code and the error text.
+            return res.status(error.statusCode).json({ message: error.message });
+        }
+
+        // Anything else is an unexpected problem, so reply with 500 (server error).
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// Export all three functions so the routes file can use them.
+module.exports = { sendMessage, getConversations, getConversationHistory };

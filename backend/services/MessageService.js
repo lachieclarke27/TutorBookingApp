@@ -176,6 +176,66 @@ class MessageService extends MessagePublisher {
         // Array.from turns the Map's values into a normal list we can send back.
         return Array.from(conversations.values());
     }
+
+    // Gets the FULL message history between the logged-in user and one other person (TBA-41).
+    // Students and tutors both use this, so each side sees the same conversation from their own point of view.
+    // user        = the logged-in user (the controller gets this from the login token)
+    // otherUserId = the id of the person whose conversation we want to see
+    async getConversationHistory(user, otherUserId) {
+        // RULE 1: we need an id, and it has to look like a real MongoDB id.
+        if (!otherUserId || !mongoose.isValidObjectId(otherUserId)) {
+            // Stop here and send back a 400 (bad request) error.
+            throw new MessageError('Please provide a valid user', 400);
+        }
+
+        // RULE 2: the other person has to actually exist in the database.
+        const otherUser = await this.users.findById(otherUserId);
+
+        // If the database found nobody with that id, 'otherUser' is empty (null).
+        if (!otherUser) {
+            // Stop here and send back a 404 (not found) error.
+            throw new MessageError('User not found', 404);
+        }
+
+        // Find every message between the two of us, whichever way it went.
+        // Reading doesn't change anything, so nothing gets announced to the observers.
+        const messages = await this.messages.find({
+            // '$or' means "match if either of these is true".
+            $or: [
+                // Messages I sent to them...
+                { sender: user._id, recipient: otherUser._id },
+                // ...and messages they sent to me. Nobody else's messages can match.
+                { sender: otherUser._id, recipient: user._id }
+            ]
+        });
+
+        // Sort the messages oldest first, like a normal chat, so the newest one ends up at the bottom.
+        // I copy the list with [...messages] first so I don't change the original list.
+        const oldestFirst = [...messages].sort(
+            // 'a - b' puts the smaller (older) time first. new Date() turns the saved time into something we can subtract.
+            (a, b) => new Date(a.createdAt) - new Date(b.createdAt)
+        );
+
+        // Tidy each message so it only has what the page needs.
+        const history = oldestFirst.map((message) => ({
+            // The message id (the page needs a unique id for each row).
+            _id: message._id,
+            // The text of the message.
+            content: message.content,
+            // When it was sent (Mongoose adds this because the model has 'timestamps: true').
+            createdAt: message.createdAt,
+            // True if I sent it, so the page can put it on my side of the chat.
+            sentByMe: String(message.sender) === String(user._id)
+        }));
+
+        // Send back who the conversation is with, plus all the messages.
+        return {
+            // Only the id, name and role, nothing private.
+            user: { _id: otherUser._id, name: otherUser.name, role: otherUser.role },
+            // The whole history, oldest first.
+            messages: history
+        };
+    }
 }
 
 // Export both classes so the controller and the tests can use them.
