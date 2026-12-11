@@ -9,6 +9,34 @@ const BrowseTutors = () => {
     const [tutors, setTutors] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [searchTerm, setSearchTerm] = useState('');
+
+    // Search tutors using the backend API
+    const handleSearch = async () => {
+        try {
+            setLoading(true);
+            setError('');
+
+            const response = await axiosInstance.get(
+                `/api/tutor-profile/all?search=${encodeURIComponent(searchTerm)}`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${user.token}`
+                    }
+                }
+            );
+
+            setTutors(response.data.tutorProfiles);
+
+        } catch (error) {
+            setError(
+                error.response?.data?.message ||
+                'Failed to search tutor profiles.'
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
 
     // Retrieve all tutor profiles
     useEffect(() => {
@@ -54,14 +82,38 @@ const BrowseTutors = () => {
     return (
         <div className="container mx-auto p-6">
             <h1 className="text-3xl font-bold mb-6">Browse Tutors</h1>
+            <form
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    handleSearch();
+                }}
+                className="mb-6 flex gap-2"
+            >
+                <input
+                    type="text"
+                    placeholder="Search tutors by name, subject, or description..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="flex-1 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+
+                <button
+                    type="submit"
+                    className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                >
+                    Search
+                </button>
+            </form>
 
             {tutors.length === 0 ? (
-                <p>No tutor profiles are currently available.</p>
+                <p className="text-gray-500 text-center mt-8">
+                    No tutor profiles are currently available.
+                </p>
             ) : (
-               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {tutors.map((tutor) => (
                         <TutorCard key={tutor._id} tutor={tutor} />
-                    ))}     
+                    ))}
                 </div>
             )}
         </div>
