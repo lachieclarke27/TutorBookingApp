@@ -158,19 +158,30 @@ const updateTutorProfile = async (req, res) => {
 // Function to get all tutor profiles and the ability to search
 const getAllTutorProfiles = async (req, res) => {
     try {
-        const { search } = req.query;
+        const { search, subject, minRate, maxRate } = req.query;
 
         // Search query
         let query = {};
+        // Filter by selected subject
+        if (subject && subject.trim() !== '') {
+        query.subjects = {
+            $in: [new RegExp(`^${subject.trim()}$`, 'i')]
+        };
+}
 
         if (search && search.trim() !== '') {
             const searchRegex = new RegExp(search.trim(), 'i');
 
             // Search tutor descriptions and subjects
             const matchingProfiles = await TutorProfile.find({
-                $or: [
-                    { description: searchRegex },
-                    { subjects: searchRegex }
+                $and: [
+                    query,
+                    {
+                        $or: [
+                            { description: searchRegex },
+                            { subjects: searchRegex }
+                        ]
+                    }
                 ]
             }).populate('tutor', 'name');
 
@@ -206,7 +217,7 @@ const getAllTutorProfiles = async (req, res) => {
         }
 
         // Return all tutor profiles if no search
-        const tutorProfiles = await TutorProfile.find().populate('tutor', 'name');
+        const tutorProfiles = await TutorProfile.find(query).populate('tutor', 'name');
 
         res.status(200).json({
             count: tutorProfiles.length,
@@ -217,11 +228,31 @@ const getAllTutorProfiles = async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 };
+// Used for filtering by subjects
+const getTutorSubjects = async (req, res) => {
+    try {
+        const subjects = await TutorProfile.distinct('subjects');
 
+        const sortedSubjects = subjects.sort((a, b) =>
+            a.localeCompare(b)
+        );
+
+        res.status(200).json({
+            subjects: sortedSubjects
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Failed to retrieve tutor subjects.',
+            error: error.message
+        });
+    }
+};
 
 module.exports = {
     createTutorProfile,
     getTutorProfile,
     updateTutorProfile,
-    getAllTutorProfiles
+    getAllTutorProfiles,
+    getTutorSubjects
 };

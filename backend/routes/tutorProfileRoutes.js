@@ -3,7 +3,8 @@ const {
     createTutorProfile,
     getTutorProfile,
     updateTutorProfile,
-    getAllTutorProfiles
+    getAllTutorProfiles,
+    getTutorSubjects
 } = require('../controllers/tutorProfileController');
 
 const { protect } = require('../middleware/authMiddleware');
@@ -14,6 +15,7 @@ const router = express.Router();
 router.post('/', protect, createTutorProfile);
 router.get('/', protect, getTutorProfile);
 router.get('/all', protect, getAllTutorProfiles);
+router.get('/subjects', protect, getTutorSubjects);
 router.put('/', protect, updateTutorProfile);
 
 module.exports = router;
