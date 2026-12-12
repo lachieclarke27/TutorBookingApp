@@ -1,5 +1,6 @@
 const TutorProfile = require('../models/TutorProfile');
 const User = require('../models/User');
+const { searchTutorProfiles } = require('../services/tutorSearchService');
 
 // Create a tutor profile
 const createTutorProfile = async (req, res) => {
@@ -181,81 +182,17 @@ const updateTutorProfile = async (req, res) => {
     }
 };
 
-// Function to get all tutor profiles and the ability to search
+// Function to get all tutor profiles and search
 const getAllTutorProfiles = async (req, res) => {
     try {
         const { search, subject, minRate, maxRate } = req.query;
 
-        // Search query
-        let query = {};
-        // Filter by selected subject
-        if (subject && subject.trim() !== '') {
-        query.subjects = {
-            $in: [new RegExp(`^${subject.trim()}$`, 'i')]
-        };
-        }
-        // Filter by hourly rate
-        if (minRate !== undefined || maxRate !== undefined) {
-            query.hourlyRate = {};
-
-            if (minRate !== undefined && minRate !== '') {
-                query.hourlyRate.$gte = Number(minRate);
-            }
-
-            if (maxRate !== undefined && maxRate !== '') {
-                query.hourlyRate.$lte = Number(maxRate);
-            }
-        }
-
-        if (search && search.trim() !== '') {
-            const searchRegex = new RegExp(search.trim(), 'i');
-
-            // Search tutor descriptions and subjects
-            const matchingProfiles = await TutorProfile.find({
-                $and: [
-                    query,
-                    {
-                        $or: [
-                            { description: searchRegex },
-                            { subjects: searchRegex }
-                        ]
-                    }
-                ]
-            }).populate('tutor', 'name');
-
-            // Filter profiles by tutor name
-            const matchingNames = await User.find({
-                name: searchRegex,
-                role: 'tutor'
-            }).select('_id');
-
-            const matchingTutorIds = matchingNames.map(user => user._id);
-
-            const nameMatchingProfiles = await TutorProfile.find({
-                tutor: { $in: matchingTutorIds }
-            }).populate('tutor', 'name');
-
-            // Combine the results without duplicates
-            const profileMap = new Map();
-
-            matchingProfiles.forEach(profile => {
-                profileMap.set(profile._id.toString(), profile);
-            });
-
-            nameMatchingProfiles.forEach(profile => {
-                profileMap.set(profile._id.toString(), profile);
-            });
-
-            const tutorProfiles = Array.from(profileMap.values());
-
-            return res.status(200).json({
-                count: tutorProfiles.length,
-                tutorProfiles
-            });
-        }
-
-        // Return all tutor profiles if no search
-        const tutorProfiles = await TutorProfile.find(query).populate('tutor', 'name');
+        const tutorProfiles = await searchTutorProfiles({
+            search,
+            subject,
+            minRate,
+            maxRate
+        });
 
         res.status(200).json({
             count: tutorProfiles.length,
@@ -266,6 +203,7 @@ const getAllTutorProfiles = async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 };
+
 // Used for filtering by subjects
 const getTutorSubjects = async (req, res) => {
     try {
