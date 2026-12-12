@@ -12,33 +12,34 @@ const BrowseTutors = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedSubject, setSelectedSubject] = useState('');
     const [subjects, setSubjects] = useState([]);
+    const [minRate, setMinRate] = useState('');
+    const [maxRate, setMaxRate] = useState('');
 
     // Search tutors using the backend API
-    const handleSearch = async (subjectFilter = selectedSubject) => {
-        try {
-            setLoading(true);
-            setError('');
+   const handleSearch = async (subjectFilter = selectedSubject) => {
+    try {
+        setLoading(true);
+        setError('');
 
-            const response = await axiosInstance.get(
-                `/api/tutor-profile/all?search=${encodeURIComponent(searchTerm)}&subject=${encodeURIComponent(subjectFilter)}`,
-                {
-                    headers: {
-                        Authorization: `Bearer ${user.token}`
-                    }
+        const response = await axiosInstance.get(
+            `/api/tutor-profile/all?search=${encodeURIComponent(searchTerm)}&subject=${encodeURIComponent(subjectFilter)}&minRate=${encodeURIComponent(minRate)}&maxRate=${encodeURIComponent(maxRate)}`,
+            {
+                headers: {
+                    Authorization: `Bearer ${user.token}`
                 }
-            );
+            }
+        );
 
-            setTutors(response.data.tutorProfiles);
+        setTutors(response.data.tutorProfiles);
 
-        } catch (error) {
-            setError(
-                error.response?.data?.message ||
-                'Failed to search tutor profiles.'
-            );
-        } finally {
-            setLoading(false);
-        }
-    };
+    } catch (error) {
+        setError(
+            error.response?.data?.message ||
+            'Failed to search tutor profiles.'
+        );
+    } finally {
+        setLoading(false);
+    }};
 
     // Retrieve all tutor profiles
     useEffect(() => {
@@ -116,7 +117,9 @@ setSubjects(subjectsResponse.data.subjects);
                     Search
                 </button>
             </form>
-            <div className="mb-6">
+            <div className="mb-6 flex flex-col md:flex-row gap-4 items-end">
+            {/* Subject Filter */}
+            <div className="w-full md:w-64">
                 <label
                     htmlFor="subjectFilter"
                     className="block text-sm font-medium text-gray-700 mb-2"
@@ -143,6 +146,47 @@ setSubjects(subjectsResponse.data.subjects);
                     ))}
                 </select>
             </div>
+
+            {/* Minimum Rate Filter */}
+            <div className="w-full md:w-48">
+                <label
+                    htmlFor="minRate"
+                    className="block text-sm font-medium text-gray-700 mb-2"
+                >
+                    Minimum Hourly Rate ($)
+                </label>
+
+                <input
+                    type="number"
+                    id="minRate"
+                    min="0"
+                    placeholder="e.g. 30"
+                    value={minRate}
+                    onChange={(e) => setMinRate(e.target.value)}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+            </div>
+
+            {/* Maximum Rate Filter */}
+            <div className="w-full md:w-48">
+                <label
+                    htmlFor="maxRate"
+                    className="block text-sm font-medium text-gray-700 mb-2"
+                >
+                    Maximum Hourly Rate ($)
+                </label>
+
+                <input
+                    type="number"
+                    id="maxRate"
+                    min="0"
+                    placeholder="e.g. 60"
+                    value={maxRate}
+                    onChange={(e) => setMaxRate(e.target.value)}
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+            </div>
+        </div>
 
             {tutors.length === 0 ? (
                 <p className="text-gray-500 text-center mt-8">

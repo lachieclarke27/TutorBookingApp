@@ -7,6 +7,7 @@ import TutorProfile from './pages/TutorProfile';
 import Home from './pages/Home';
 import ProtectedRoute from './components/ProtectedRoute';
 import BrowseTutors from './pages/BrowseTutors';
+import TutorProfilePage from './pages/TutorProfilePage';
 import TutorAvailability from './pages/TutorAvailability';
 import MyBookings from './pages/MyBookings';
 // Bring in the Messages page so we can use it as a route.
@@ -22,6 +23,11 @@ function App() {
         <Route path="/my-account" element={<MyAccount />} />
         <Route path="/" element={<Home/>} />
         <Route path="/browse-tutors" element={<BrowseTutors/>} />
+        <Route path="/tutors/:id" element={
+        <ProtectedRoute requiredRole="student">
+            <TutorProfilePage />
+        </ProtectedRoute>
+         } />
         <Route path="/tutor-profile" element={
           <ProtectedRoute requiredRole="tutor">
             <TutorProfile />
