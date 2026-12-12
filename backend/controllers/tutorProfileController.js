@@ -96,6 +96,32 @@ const getTutorProfile = async (req, res) => {
     }
 };
 
+// Get a tutor profile by its ID
+const getTutorProfileById = async (req, res) => {
+    try {
+        const tutorProfile = await TutorProfile.findById(req.params.id)
+            .populate('tutor', 'name');
+
+        if (!tutorProfile) {
+            return res.status(404).json({
+                message: 'Tutor profile not found'
+            });
+        }
+
+        res.status(200).json({
+            tutorProfile
+        });
+
+        } catch (error) {
+            if (error.name === 'CastError') {
+                return res.status(400).json({
+                    message: 'Invalid tutor profile ID'
+                });
+            }
+
+            res.status(500).json({ message: error.message });
+        }
+};
 
 // Update the logged-in tutor's profile
 const updateTutorProfile = async (req, res) => {
@@ -265,6 +291,7 @@ module.exports = {
     createTutorProfile,
     getTutorProfile,
     updateTutorProfile,
+    getTutorProfileById,
     getAllTutorProfiles,
     getTutorSubjects
 };

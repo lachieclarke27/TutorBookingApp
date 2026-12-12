@@ -91,7 +91,12 @@ return (
     <div className="border rounded-lg p-5 shadow hover:shadow-lg transition">
 
         <h2 className="text-xl font-bold mb-2">
-            {tutor.tutor?.name}
+            <Link
+                to={`/tutors/${tutor._id}`}
+                className="hover:text-blue-600 hover:underline"
+            >
+                {tutor.tutor?.name}
+            </Link>
         </h2>
 
         <p className="text-gray-600 mb-3">
