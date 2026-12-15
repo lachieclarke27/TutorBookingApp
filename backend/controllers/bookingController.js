@@ -1,5 +1,16 @@
 const Booking = require('../models/Booking');
 const TutorAvailability = require('../models/TutorAvailability');
+const { NotificationService } = require('../services/NotificationService');
+const { InAppChannel, EmailChannel } = require('../notifications/NotificationChannels');
+const { createTransporter } = require('../config/mailer');
+
+// Make one service object that every request shares, the same way messageController shares messageService.
+// Its channels are InAppChannel (saves to the database) and EmailChannel (emails the recipient).
+// This is exported below so the tests can stub notify() instead of hitting a real database/SMTP server.
+const notificationService = new NotificationService([
+    new InAppChannel(),
+    new EmailChannel(createTransporter(), process.env.EMAIL_FROM)
+]);
 
 // Create a new booking
 const createBooking = async (req, res) => {
@@ -87,6 +98,15 @@ const createBooking = async (req, res) => {
             tutor: availability.tutor,
             availability: availability._id
         });
+
+        // STRATEGY PATTERN: tell the tutor a new booking has come in.
+        // Not awaited - notify() never throws (NFR-R1), so the response doesn't wait on the ~1-2s email send.
+        notificationService.notify(
+            availability.tutor,
+            booking._id,
+            'booking_created',
+            `${req.user.name} booked your availability on ${availability.date} at ${availability.startTime}`
+        );
 
         res.status(201).json({
             message: 'Booking created successfully',
@@ -318,6 +338,15 @@ const cancelBooking = async (req, res) => {
 
         await booking.save();
 
+        // STRATEGY PATTERN: tell the tutor the booking was cancelled.
+        // Not awaited - notify() never throws (NFR-R1), so the response doesn't wait on the ~1-2s email send.
+        notificationService.notify(
+            booking.tutor,
+            booking._id,
+            'booking_cancelled',
+            `${req.user.name} cancelled the booking on ${availability.date}`
+        );
+
         res.status(200).json({
             message: 'Booking cancelled successfully',
             booking
@@ -336,5 +365,6 @@ getMyBookings,
 cancelBooking,
 getTutorBookings, 
 approveBooking, 
-declineBooking
+declineBooking,
+notificationService
 };
