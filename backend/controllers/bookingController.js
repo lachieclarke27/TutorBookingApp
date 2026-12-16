@@ -221,6 +221,15 @@ const approveBooking = async (req, res) => {
 
         await booking.save();
 
+        // STRATEGY PATTERN: tell the student the tutor approved the booking.
+        // Not awaited - notify() never throws (NFR-R1), so the response doesn't wait on the ~1-2s email send.
+        notificationService.notify(
+            booking.student,
+            booking._id,
+            'booking_confirmed',
+            `${req.user.name} approved your booking`
+        );
+
         res.status(200).json({
             message: 'Booking approved successfully',
             booking
@@ -268,6 +277,16 @@ const declineBooking = async (req, res) => {
         booking.status = 'declined';
 
         await booking.save();
+
+        // STRATEGY PATTERN: tell the student the tutor declined the booking.
+        // Not awaited - notify() never throws (NFR-R1), so the response doesn't wait on the ~1-2s email send.
+        notificationService.notify(
+            booking.student,
+            booking._id,
+            'booking_declined',
+            `${req.user.name} declined your booking`
+        );
+
 
         res.status(200).json({
             message: 'Booking declined successfully',
@@ -360,11 +379,11 @@ const cancelBooking = async (req, res) => {
 };
 
 module.exports = {
-createBooking,
-getMyBookings,
-cancelBooking,
-getTutorBookings, 
-approveBooking, 
-declineBooking,
-notificationService
+    createBooking,
+    getMyBookings,
+    cancelBooking,
+    getTutorBookings,
+    approveBooking,
+    declineBooking,
+    notificationService
 };

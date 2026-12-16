@@ -6,7 +6,13 @@ const Booking = require('../models/Booking');
 const TutorAvailability = require('../models/TutorAvailability');
 const User = require('../models/User');
 
-const { createBooking, cancelBooking, notificationService } = require('../controllers/bookingController');
+const {
+    createBooking,
+    cancelBooking,
+    approveBooking,
+    declineBooking,
+    notificationService
+} = require('../controllers/bookingController');
 
 const { expect } = chai;
 
@@ -121,6 +127,123 @@ describe('TBA-64: booking notifications', () => {
         };
 
         await createBooking(req, res);
+
+        expect(res.status.calledWith(400)).to.be.true;
+        expect(notifyStub.called).to.be.false;
+    });
+});
+
+// TBA-65: the student is notified when a tutor approves or declines a booking,
+// and no notification is sent when the booking is not pending.
+describe('TBA-65: booking notifications', () => {
+    let notifyStub;
+
+    beforeEach(() => {
+        notifyStub = sinon.stub(notificationService, 'notify').resolves();
+    });
+
+    afterEach(() => {
+        sinon.restore();
+    });
+
+    it('notifies the student when a booking is approved', async () => {
+        const studentId = new mongoose.Types.ObjectId();
+        const booking = {
+            _id: new mongoose.Types.ObjectId(),
+            student: studentId,
+            status: 'pending',
+            save: sinon.stub().resolves()
+        };
+
+        sinon.stub(Booking, 'findOne').resolves(booking);
+
+        const req = {
+            user: {
+                _id: new mongoose.Types.ObjectId(),
+                role: 'tutor',
+                name: 'Tia Tutor'
+            },
+            params: {
+                bookingId: new mongoose.Types.ObjectId()
+            }
+        };
+
+        const res = {
+            status: sinon.stub().returnsThis(),
+            json: sinon.spy()
+        };
+
+        await approveBooking(req, res);
+
+        expect(res.status.calledWith(200)).to.be.true;
+        expect(notifyStub.calledOnce).to.be.true;
+        expect(notifyStub.firstCall.args[0]).to.equal(studentId);
+        expect(notifyStub.firstCall.args[2]).to.equal('booking_confirmed');
+    });
+
+    it('notifies the student when a booking is declined', async () => {
+        const studentId = new mongoose.Types.ObjectId();
+        const booking = {
+            _id: new mongoose.Types.ObjectId(),
+            student: studentId,
+            status: 'pending',
+            save: sinon.stub().resolves()
+        };
+
+        sinon.stub(Booking, 'findOne').resolves(booking);
+
+        const req = {
+            user: {
+                _id: new mongoose.Types.ObjectId(),
+                role: 'tutor',
+                name: 'Tia Tutor'
+            },
+            params: {
+                bookingId: new mongoose.Types.ObjectId()
+            }
+        };
+
+        const res = {
+            status: sinon.stub().returnsThis(),
+            json: sinon.spy()
+        };
+
+        await declineBooking(req, res);
+
+        expect(res.status.calledWith(200)).to.be.true;
+        expect(notifyStub.calledOnce).to.be.true;
+        expect(notifyStub.firstCall.args[0]).to.equal(studentId);
+        expect(notifyStub.firstCall.args[2]).to.equal('booking_declined');
+    });
+
+    it('sends nothing when the booking is not pending', async () => {
+        const studentId = new mongoose.Types.ObjectId();
+        const booking = {
+            _id: new mongoose.Types.ObjectId(),
+            student: studentId,
+            status: 'confirmed',
+            save: sinon.stub().resolves()
+        };
+
+        sinon.stub(Booking, 'findOne').resolves(booking);
+
+        const req = {
+            user: {
+                _id: new mongoose.Types.ObjectId(),
+                role: 'tutor',
+                name: 'Tia Tutor'
+            },
+            params: {
+                bookingId: new mongoose.Types.ObjectId()
+            }
+        };
+
+        const res = {
+            status: sinon.stub().returnsThis(),
+            json: sinon.spy()
+        };
+
+        await approveBooking(req, res);
 
         expect(res.status.calledWith(400)).to.be.true;
         expect(notifyStub.called).to.be.false;
