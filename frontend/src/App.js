@@ -12,6 +12,7 @@ import TutorAvailability from './pages/TutorAvailability';
 import MyBookings from './pages/MyBookings';
 // Bring in the Messages page so we can use it as a route.
 import Messages from './pages/Messages';
+import Notifications from './pages/Notifications';
 
 function App() {
   return (
@@ -49,6 +50,11 @@ function App() {
             <ProtectedRoute>
                 {/* The page that has the send form. */}
                 <Messages />
+            </ProtectedRoute>
+        } />
+        <Route path="/notifications" element={
+            <ProtectedRoute>
+                <Notifications />
             </ProtectedRoute>
         } />
       </Routes>

@@ -16,7 +16,10 @@ app.use('/api/tutor-profile', require('./routes/tutorProfileRoutes'));
 app.use('/api/tutor-availability', require('./routes/tutorAvailabilityRoutes'));
 app.use('/api/bookings', require('./routes/bookingRoutes'));
 app.use('/api/messages', require('./routes/messageRoutes'));
+app.use('/api/notifications', require('./routes/notificationRoutes'));
 
+// Health check route: the load balancer calls this to see if the server is alive.
+app.get('/api/health', (req, res) => res.json({ status: 'ok', server: require('os').hostname() })); // Also says which server answered. 
 
 // Export the app object for testing
 if (require.main === module) {
